@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>When the Mountain Calls: The ASCII Roguelike</title>
+    <style>
+        :root {
+            --bg-color: #080b0f;
+            --panel-bg: #10151d;
+            --border-color: #212d3f;
+            --text-main: #c5d1de;
+            --text-bright: #ffffff;
+            --accent-gold: #f1c40f;
+            --accent-red: #e74c3c;
+            --accent-blue: #3498db;
+            --accent-green: #2ecc71;
+            --font-mono: SFMono-Regular, Consolas, "Liberation Mono", Menlo, Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 15px;
+            color: var(--accent-gold);
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: #7f8c9d;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .viewport-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: radial-gradient(circle at center, #111722 0%, #05070a 100%);
+            padding: 16px;
+        }
+
+        #game-canvas-container {
+            background: #020406;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+            padding: 16px;
+            line-height: 1.25;
+            font-family: var(--font-mono);
+            font-size: 17px;
+            font-weight: bold;
+            white-space: pre;
+            user-select: none;
+            color: #a0aec0;
+        }
+
+        .side-panel {
+            width: 320px;
+            background-color: var(--panel-bg);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        .panel-section h2 {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 3px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+        }
+
+        .clue-text {
+            font-style: italic;
+            color: var(--accent-gold);
+            font-size: 12px;
+            line-height: 1.35;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 3px 8px;
+            font-size: 11px;
+        }
+
+        footer {
+            background-color: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            padding: 6px 16px;
+            font-size: 11px;
+            display: flex;
+            justify-content: space-between;
+            color: #7f8c9d;
+        }
+
+        /* Overlay screens for win/loss/cover */
+        .overlay-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(8, 11, 15, 0.94);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            text-align: center;
+            padding: 32px;
+        }
+
+        .overlay-screen.hidden {
+            display: none;
+        }
+
+        .overlay-screen h2 {
+            font-size: 26px;
+            color: var(--accent-gold);
+            margin-bottom: 12px;
+        }
+
+        .overlay-screen p {
+            max-width: 480px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            font-size: 13px;
+        }
+
+        .btn {
+            background: var(--accent-blue);
+            color: #fff;
+            border: none;
+            padding: 8px 18px;
+            font-family: var(--font-mono);
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>WHEN THE MOUNTAIN CALLS</h1>
+            <span class="subtitle">The ASCII Roguelike</span>
+        </div>
+        <div id="header-seed-display">Seed: 732 | Region: 1/9</div>
+    </header>
+
+    <div class="main-container">
+        <div class="viewport-area">
+            <div id="game-canvas-container">Loading mountain pass...</div>
+
+            <!-- Modal / Staged Screen Overlay -->
+            <div id="modal-screen" class="overlay-screen hidden">
+                <h2 id="modal-title">TITLE</h2>
+                <p id="modal-desc">Description</p>
+                <button class="btn" id="modal-btn">BEGIN ASCENT</button>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel-section">
+                <h2>Adventurer Status</h2>
+                <div class="stat-row"><span>HP:</span><span id="stat-hp" style="color: var(--accent-green);">20 / 20</span></div>
+                <div class="stat-row"><span>Stamina:</span><span id="stat-stamina" style="color: var(--accent-blue);">10 / 10</span></div>
+                <div class="stat-row"><span>Turns:</span><span id="stat-turns">0</span></div>
+                <div class="stat-row"><span>Phase:</span><span id="stat-phase" style="color: var(--accent-gold);">Ascent</span></div>
+            </div>
+
+            <div class="panel-section">
+                <h2>Quest & True Clue</h2>
+                <div id="quest-title" style="font-weight: bold; margin-bottom: 4px; color: var(--text-bright);">Recover the Relic</div>
+                <div id="quest-clue" class="clue-text">"When the glass-plate wind howls at the 4th marker, iron spikes on your boots keep the abyss at bay..."</div>
+            </div>
+
+            <div class="panel-section">
+                <h2>Gear Arsenal</h2>
+                <div id="gear-list" style="font-size: 12px; line-height: 1.4;">
+                    [ ] Crampons (Ice safe)<br>
+                    [ ] Oil Flask (Burn/Light)<br>
+                    [ ] Silver Bell (Purify)<br>
+                    [ ] Climbing Rope (Bridges)
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h2>Enemy Intent Legend</h2>
+                <div class="legend-grid">
+                    <span style="color: var(--accent-red); font-weight:bold;">!</span><span>Charge forward 2 tiles</span>
+                    <span style="color: var(--accent-red); font-weight:bold;">~</span><span>Spit freezing mist</span>
+                    <span style="color: var(--accent-red); font-weight:bold;">*</span><span>Rampage & smash cover</span>
+                </div>
+            </div>
+            
+            <div class="panel-section" style="font-size: 11px; color: #8a9bb0;">
+                <div id="log-message">The trail awaits your step.</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div>Controls: Arrow Keys / WASD to move | Space: Brace | Click map to act</div>
+        <div>An original ASCII roguelike - no external assets</div>
+    </footer>
+
+    <script src="src/main.js"></script>
+</body>
+</html>
